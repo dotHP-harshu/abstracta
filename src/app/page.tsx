@@ -139,6 +139,8 @@ export default function App() {
           body: JSON.stringify({
             image_prompt: exerciseData.image_prompt,
             negative_prompt: exerciseData.negative_prompt,
+            style: preferences.style,
+            difficulty: preferences.difficulty,
           }),
         });
 
