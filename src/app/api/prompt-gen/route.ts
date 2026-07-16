@@ -81,9 +81,13 @@ Return JSON matching this schema:
 
     return NextResponse.json({ ...JSON.parse(text), provider: "groq" });
   } catch (groqError) {
-    console.warn(
-      "Groq prompt-gen failed, falling back to a cozy predefined exercise. Error:",
-      groqError,
+    console.error("Groq prompt-gen failed. Error:", groqError);
+    return NextResponse.json(
+      {
+        error:
+          groqError instanceof Error ? groqError.message : String(groqError),
+      },
+      { status: 502 },
     );
   }
 }

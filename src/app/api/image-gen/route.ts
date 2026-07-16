@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAIClient, withTimeout } from "@/src/lib/gemini";
-import { getFallbackExercise } from "@/src/lib/fallbacks";
 
 export const dynamic = "force-dynamic";
 
@@ -65,17 +64,10 @@ export async function POST(request: NextRequest) {
       image_url: `data:image/png;base64,${base64Image}`,
     });
   } catch (error) {
-    console.warn("Gemini image-gen failed, falling back to a curated reference image. Error:", error);
-
-    // Provide a curated reference drawing so the app is always highly functional
-    const fallback = getFallbackExercise(
-      (body as { style?: string }).style ?? "any",
-      (body as { difficulty?: string }).difficulty ?? "any",
+    console.error("Gemini image-gen failed. Error:", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : String(error) },
+      { status: 502 },
     );
-    return NextResponse.json({
-      image_url: fallback.image_url,
-      is_fallback: true,
-      error_message: error instanceof Error ? error.message : String(error),
-    });
   }
 }

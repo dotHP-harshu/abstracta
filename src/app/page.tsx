@@ -7,7 +7,7 @@ import {
   SketchbookEntry,
   UserStats,
 } from "@/src/types";
-import { DEFAULT_PREFERENCES } from "@/src/lib/constants";
+import { DEFAULT_PREFERENCES, IMAGE_GEN_ENABLED } from "@/src/lib/constants";
 import { Header } from "@/src/components/layout/Header";
 import { Footer } from "@/src/components/layout/Footer";
 import { GenerationPanel } from "@/src/components/generation/GenerationPanel";
@@ -19,8 +19,7 @@ import { GalleryGrid } from "@/src/components/gallery/GalleryGrid";
 import { ImagePreviewModal } from "@/src/components/modal/ImagePreviewModal";
 import { Heart, Sparkle } from "@/src/components/decor/Doodles";
 import { PenTool, CheckCircle, Trash2, X } from "lucide-react";
-import { SlFlower, SlHeart, SlTrash, SlBook, SlShuffle } from "@/src/components/icons/StreamlineIcons";
-import { getFallbackExercise } from "@/src/lib/fallbacks";
+import { SlFlower, SlBook } from "@/src/components/icons/StreamlineIcons";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<"generator" | "sketchbook">(
@@ -33,6 +32,7 @@ export default function App() {
   );
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [generationError, setGenerationError] = useState<string | null>(null);
 
   // Sketchbook state
   const [entries, setEntries] = useState<SketchbookEntry[]>([]);
@@ -98,6 +98,7 @@ export default function App() {
     setIsGenerating(true);
     setProgress(10);
     setActiveExercise(null);
+    setGenerationError(null);
 
     // Progress bar mock increments during the lifecycle
     const progressInterval = setInterval(() => {
@@ -124,36 +125,60 @@ export default function App() {
         `/api/prompt-gen?${queryParams.toString()}`,
       );
       if (!promptResponse.ok) {
-        throw new Error("Could not connect with pattern generator");
+        let message = "Could not generate the drawing prompt.";
+        try {
+          const errData = await promptResponse.json();
+          if (errData?.error) message = errData.error;
+        } catch {
+          // ignore parse failure, keep default message
+        }
+        throw new Error(message);
       }
 
       const exerciseData = await promptResponse.json();
-      console.log("Prompt generated...")
       setProgress(60);
 
-      let finalImageUrl = ""
-      // If we don't already have a fallback image_url, fetch one from image-gen
-      try {
-        const imageResponse = await fetch("/api/image-gen", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            image_prompt: exerciseData.image_prompt,
-            negative_prompt: exerciseData.negative_prompt,
-            style: preferences.style,
-            difficulty: preferences.difficulty,
-          }),
-        });
+      let finalImageUrl = "";
+      let imageError = "";
+      // When auto image generation is disabled, skip the API call entirely and
+      // let the user generate a reference image on an external platform.
+      if (!IMAGE_GEN_ENABLED) {
+        imageError =
+          "Auto image generation is currently turned off — generate your reference image on a platform below.";
+      } else {
+        // Try to auto-generate a reference image; if it fails, we fall back
+        // to letting the user generate one via an external platform.
+        try {
+          const imageResponse = await fetch("/api/image-gen", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              image_prompt: exerciseData.image_prompt,
+              negative_prompt: exerciseData.negative_prompt,
+              style: preferences.style,
+              difficulty: preferences.difficulty,
+            }),
+          });
 
-        if (imageResponse.ok) {
-          const imageData = await imageResponse.json();
-          finalImageUrl = imageData.image_url;
+          if (imageResponse.ok) {
+            const imageData = await imageResponse.json();
+            finalImageUrl = imageData.image_url;
+          } else {
+            let message = "Automatic image generation failed.";
+            try {
+              const errData = await imageResponse.json();
+              if (errData?.error) message = errData.error;
+            } catch {
+              // ignore parse failure, keep default message
+            }
+            imageError = message;
+          }
+        } catch (imgError) {
+          imageError =
+            imgError instanceof Error
+              ? imgError.message
+              : "Automatic image generation failed.";
         }
-      } catch (imgError) {
-        console.warn(
-          "Could not generate image, falling back to pattern placeholder",
-          imgError,
-        );
       }
 
       clearInterval(progressInterval);
@@ -170,14 +195,18 @@ export default function App() {
         image_prompt: exerciseData.image_prompt,
         negative_prompt: exerciseData.negative_prompt,
         image_url: finalImageUrl,
+        image_error: imageError || undefined,
       };
 
       // Slight timeout for transition delight
       setTimeout(() => {
         setActiveExercise(finalExercise);
         setIsGenerating(false);
-        if (exerciseData.is_fallback) {
-          showToast("Curated mindful recipe matched perfectly!");
+        if (imageError) {
+          showToast(
+            "Recipe ready! Generate the reference image externally.",
+            "info",
+          );
         } else {
           showToast("Cozy pattern recipe sketch completed!");
         }
@@ -186,9 +215,22 @@ export default function App() {
       clearInterval(progressInterval);
       setIsGenerating(false);
 
-  
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while generating your exercise.";
+      setGenerationError(message);
+      showToast(message, "error");
       console.error("Generation error:", error);
     }
+  };
+
+  // Set an externally-generated image onto the active exercise
+  const handleSetExerciseImage = (imageUrl: string) => {
+    setActiveExercise((prev) =>
+      prev ? { ...prev, image_url: imageUrl, image_error: undefined } : prev,
+    );
+    showToast("Reference image added!");
   };
 
   // 3. Save entry to Sketchbook
@@ -350,6 +392,7 @@ export default function App() {
                 exercise={activeExercise}
                 onRegenerate={handleGenerate}
                 onSaveToSketchbook={handleSaveToSketchbook}
+                onSetImage={handleSetExerciseImage}
                 onDiscard={() => {
                   const confirmDiscard = window.confirm(
                     "Discard this drawing recipe?",
@@ -363,6 +406,8 @@ export default function App() {
                 onChangePreferences={setPreferences}
                 onGenerate={handleGenerate}
                 isGenerating={isGenerating}
+                errorMessage={generationError}
+                onClearError={() => setGenerationError(null)}
               />
             )}
           </div>
@@ -448,9 +493,23 @@ export default function App() {
 
       {/* Floating Cozy Toast Notifications */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur border-2 border-pink-100 rounded-[24px] px-5 py-3 shadow-soft-lg flex items-center gap-3 z-50 animate-pop-in select-none">
-          <div className="w-6 h-6 bg-pink-100 rounded-full flex items-center justify-center text-pink-500">
-            <CheckCircle className="w-4 h-4" />
+        <div
+          className={`fixed bottom-6 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur border-2 rounded-[24px] px-5 py-3 shadow-soft-lg flex items-center gap-3 z-50 animate-pop-in select-none ${
+            toast.type === "error" ? "border-red-200" : "border-pink-100"
+          }`}
+        >
+          <div
+            className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              toast.type === "error"
+                ? "bg-red-100 text-red-500"
+                : "bg-pink-100 text-pink-500"
+            }`}
+          >
+            {toast.type === "error" ? (
+              <X className="w-4 h-4" />
+            ) : (
+              <CheckCircle className="w-4 h-4" />
+            )}
           </div>
           <span className="text-xs font-bold text-ink leading-relaxed">
             {toast.message}

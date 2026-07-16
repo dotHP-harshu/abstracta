@@ -38,6 +38,30 @@ export const MOOD_PRESETS = [
   { value: "dreamy", label: "Soft & Flowing" },
 ];
 
+// Toggle to re-enable in-app Gemini image generation later.
+// While false, the app skips /api/image-gen and always shows the
+// external prompt-injection panel instead.
+export const IMAGE_GEN_ENABLED = false;
+
+// Only platforms that support prefilling the prompt via URL are listed here,
+// so we can auto-inject the image prompt when opening them.
+export const IMAGE_PLATFORMS = [
+  {
+    value: "chatgpt",
+    label: "ChatGPT",
+    emoji: "💬",
+    buildUrl: (prompt: string) =>
+      `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`,
+  },
+  {
+    value: "aistudio",
+    label: "Google AI Studio",
+    emoji: "✨",
+    buildUrl: (prompt: string) =>
+      `https://aistudio.google.com/prompts/new_chat?prompt=${encodeURIComponent(prompt)}`,
+  },
+];
+
 export const LOADING_TIPS = [
   "Breathe in slowly... and let it out.",
   "Get your black fineliner ready. Any piece of scrap paper will do!",

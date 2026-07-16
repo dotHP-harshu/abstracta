@@ -8,6 +8,7 @@ export interface DrawingExercise {
   image_prompt: string;
   negative_prompt?: string;
   image_url?: string;
+  image_error?: string;
   style_preset?: string;
 }
 

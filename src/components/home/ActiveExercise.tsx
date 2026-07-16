@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import { DrawingExercise, SketchbookEntry } from "../../types";
 import { WavyBorder, Sparkle, Heart as HeartDoodle } from "../decor/Doodles";
-import { Clock, Check, Star, RefreshCw, Bookmark, AlertCircle, Camera, CheckCircle } from "lucide-react";
+import { Clock, Check, Star, RefreshCw, Bookmark, Camera, CheckCircle, Copy, ExternalLink, Upload } from "lucide-react";
+import { IMAGE_PLATFORMS } from "../../lib/constants";
 import { SlLightbulb, SlStar, SlPenTool, SlFlower, SlShuffle, SlPalette } from "../../components/icons/StreamlineIcons";
 
 interface ActiveExerciseProps {
   exercise: DrawingExercise;
   onRegenerate: () => void;
   onSaveToSketchbook: (entry: Omit<SketchbookEntry, "id" | "completed_at"> & { user_image?: string }) => void;
+  onSetImage: (imageUrl: string) => void;
   onDiscard: () => void;
 }
 
@@ -15,6 +17,7 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
   exercise,
   onRegenerate,
   onSaveToSketchbook,
+  onSetImage,
   onDiscard,
 }) => {
   const [checkedSteps, setCheckedSteps] = useState<boolean[]>(
@@ -25,6 +28,42 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
   const [userRating, setUserRating] = useState(5);
   const [userImage, setUserImage] = useState<string | undefined>(undefined);
   const [isHoveringStars, setIsHoveringStars] = useState<number | null>(null);
+  const [promptCopied, setPromptCopied] = useState(false);
+  const [selectedPlatform, setSelectedPlatform] = useState<string>(
+    IMAGE_PLATFORMS[0].value,
+  );
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(exercise.image_prompt);
+      setPromptCopied(true);
+      setTimeout(() => setPromptCopied(false), 2000);
+    } catch {
+      // Clipboard may be unavailable; ignore silently
+    }
+  };
+
+  const handleOpenPlatform = () => {
+    const platform =
+      IMAGE_PLATFORMS.find((p) => p.value === selectedPlatform) ??
+      IMAGE_PLATFORMS[0];
+    window.open(
+      platform.buildUrl(exercise.image_prompt),
+      "_blank",
+      "noopener,noreferrer",
+    );
+  };
+
+  const handleReferenceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        onSetImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const toggleStep = (index: number) => {
     const updated = [...checkedSteps];
@@ -81,6 +120,106 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
             )}
           </div>
         </div>
+
+        {/* External image generation panel */}
+        {!exercise.image_url && (
+          <div className="bg-white border border-pink-200/70 rounded-[24px] p-5 flex flex-col gap-4">
+            <div className="flex items-start gap-2.5">
+              <div className="w-6 h-6 shrink-0 bg-pink-100 rounded-full flex items-center justify-center text-pink-500 mt-0.5">
+                <Sparkle size={16} className="text-pink-500" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-ink">
+                  Generate your reference image
+                </h4>
+                <p className="text-xs text-muted leading-relaxed mt-0.5">
+                  Pick a platform below — the prompt is filled in automatically.
+                  Generate the image there, then upload it here.
+                </p>
+              </div>
+            </div>
+
+            {/* Step 1: Copy prompt */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                1. Copy the image prompt (optional)
+              </label>
+              <div className="relative">
+                <textarea
+                  readOnly
+                  value={exercise.image_prompt}
+                  rows={3}
+                  className="w-full bg-cream/40 border border-line rounded-2xl p-3 pr-3 text-xs text-ink/80 leading-relaxed resize-none focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyPrompt}
+                className="self-start px-3 py-1.5 bg-pink-100 hover:bg-pink-200 text-pink-600 text-xs font-bold rounded-full flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+              >
+                {promptCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy prompt</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Step 2: Choose platform */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                2. Open the prompt on a platform
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {IMAGE_PLATFORMS.map((platform) => (
+                  <button
+                    key={platform.value}
+                    type="button"
+                    onClick={() => setSelectedPlatform(platform.value)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                      selectedPlatform === platform.value
+                        ? "bg-pink-500 text-white shadow-soft"
+                        : "bg-pink-100/40 text-ink hover:bg-pink-100/80"
+                    }`}
+                  >
+                    {platform.emoji} {platform.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenPlatform}
+                className="self-start mt-1 px-3 py-1.5 bg-white border border-line hover:border-pink-300 text-ink hover:text-pink-500 text-xs font-bold rounded-full flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Open with prompt</span>
+              </button>
+            </div>
+
+            {/* Step 3: Upload result */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                3. Upload the generated image
+              </label>
+              <label className="flex items-center justify-center border border-dashed border-pink-300 hover:bg-pink-50/60 bg-white cursor-pointer rounded-2xl p-3 transition-all text-xs font-semibold text-ink gap-1.5">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleReferenceUpload}
+                  className="hidden"
+                />
+                <Upload className="w-4 h-4 text-pink-500" />
+                <span>Upload reference image</span>
+              </label>
+            </div>
+          </div>
+        )}
 
         {/* Tips / Drawing Guidelines */}
         <div className="bg-peach-100/50 border border-peach-200/60 p-5 rounded-[24px]">

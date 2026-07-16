@@ -7,7 +7,7 @@ export function getAIClient(): GoogleGenAI | null {
   if (!aiClient) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === "MY_GEMINI_API_KEY" || apiKey.trim() === "") {
-      console.warn("GEMINI_API_KEY is missing or contains placeholder. Using offline fallback.");
+      console.warn("GEMINI_API_KEY is missing or contains placeholder. Image generation will fail.");
       return null;
     }
     aiClient = new GoogleGenAI({
