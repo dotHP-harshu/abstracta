@@ -21,12 +21,18 @@ export const Footer: React.FC = () => {
 
         {/* Right side: friendly reminder & copyright */}
         <div className="text-center sm:text-right text-xs text-muted max-w-xs leading-relaxed">
-          <p>
-            Put your screen aside, grab a black fineliner, and let your hand follow the rhythmic waves. 〰️
-          </p>
-          <p className="mt-2 text-[10px] uppercase tracking-wider text-muted/60">
-            &copy; {new Date().getFullYear()} Abstracta. Keep breathing.
-          </p>
+           <p className="flex items-center gap-1.5">
+             Put your screen aside, grab a black fineliner, and let your hand follow the rhythmic waves.
+           </p>
+           <p className="mt-2 text-[10px] uppercase tracking-wider text-muted/60">
+             &copy; {new Date().getFullYear()} Abstracta. Keep breathing.
+           </p>
+           <p className="mt-1 text-[10px] uppercase tracking-wider text-muted/40">
+             Icons: Streamline Core Duo Free &middot; CC BY 4.0 &middot;{" "}
+             <a href="https://streamlinehq.com" target="_blank" rel="noreferrer" className="underline">
+               streamlinehq.com
+             </a>
+           </p>
         </div>
       </div>
     </footer>

@@ -1,5 +1,6 @@
 import React from "react";
 import { Sparkle, Flame, BookOpen, PenTool, Sparkles } from "lucide-react";
+import { SlFlower } from "../../components/icons/StreamlineIcons";
 
 interface HeaderProps {
   currentTab: "generator" | "sketchbook";
@@ -62,10 +63,10 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Right: Stats Bar */}
         <div className="flex items-center gap-4">
           {/* Completed Sketches */}
-          <div className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-peach-100 border border-peach-200 rounded-full text-xs font-bold text-peach-400">
-            <span>🌸</span>
-            <span>{completedCount} Drawings</span>
-          </div>
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-peach-100 border border-peach-200 rounded-full text-xs font-bold text-peach-400">
+              <SlFlower size={14} className="text-peach-400" />
+              <span>{completedCount} Drawings</span>
+            </div>
 
           {/* Daily Streak */}
           <div className="flex items-center gap-1.5 px-3 py-1 bg-pink-50 border border-pink-100 rounded-full text-xs font-bold text-pink-500">

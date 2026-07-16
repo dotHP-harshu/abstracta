@@ -8,12 +8,12 @@ export const DEFAULT_PREFERENCES: DrawingPreferences = {
 };
 
 export const STYLE_PRESETS = [
-  { value: "any", label: "Surprise Me 🌸" },
-  { value: "organic", label: "Organic Pebbles & Cells 🍃" },
-  { value: "geometric", label: "Soft Minimal Geometry 📐" },
-  { value: "flow", label: "Mindful Flow Lines 〰️" },
-  { value: "waves", label: "Calming Water Ripples 🌊" },
-  { value: "spirals", label: " meditative Spirals & Shells 🌀" },
+  { value: "any", label: "Surprise Me" },
+  { value: "organic", label: "Organic Pebbles & Cells" },
+  { value: "geometric", label: "Soft Minimal Geometry" },
+  { value: "flow", label: "Mindful Flow Lines" },
+  { value: "waves", label: "Calming Water Ripples" },
+  { value: "spirals", label: "Meditative Spirals & Shells" },
 ];
 
 export const DIFFICULTY_PRESETS = [
@@ -32,10 +32,10 @@ export const TIME_PRESETS = [
 
 export const MOOD_PRESETS = [
   { value: "any", label: "Any mood" },
-  { value: "calm", label: "Calm & Quiet 🧘" },
-  { value: "playful", label: "Light & Playful 🧸" },
-  { value: "focused", label: "Centered & Focused 🎯" },
-  { value: "dreamy", label: "Soft & Flowing ✨" },
+  { value: "calm", label: "Calm & Quiet" },
+  { value: "playful", label: "Light & Playful" },
+  { value: "focused", label: "Centered & Focused" },
+  { value: "dreamy", label: "Soft & Flowing" },
 ];
 
 export const LOADING_TIPS = [

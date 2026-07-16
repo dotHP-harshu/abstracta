@@ -19,6 +19,7 @@ import { GalleryGrid } from "@/src/components/gallery/GalleryGrid";
 import { ImagePreviewModal } from "@/src/components/modal/ImagePreviewModal";
 import { Heart, Sparkle } from "@/src/components/decor/Doodles";
 import { PenTool, CheckCircle, Trash2, X } from "lucide-react";
+import { SlFlower, SlHeart, SlTrash, SlBook, SlShuffle } from "@/src/components/icons/StreamlineIcons";
 import { getFallbackExercise } from "@/src/lib/fallbacks";
 
 export default function App() {
@@ -176,9 +177,9 @@ export default function App() {
         setActiveExercise(finalExercise);
         setIsGenerating(false);
         if (exerciseData.is_fallback) {
-          showToast("🌸 Curated mindful recipe matched perfectly!");
+          showToast("Curated mindful recipe matched perfectly!");
         } else {
-          showToast("🌸 Cozy pattern recipe sketch completed!");
+          showToast("Cozy pattern recipe sketch completed!");
         }
       }, 600);
     } catch (error) {
@@ -239,7 +240,7 @@ export default function App() {
 
     setActiveExercise(null);
     setActiveTab("sketchbook");
-    showToast("💖 Drawing logged! Your physical sketch has been cataloged.");
+    showToast("Drawing logged! Your physical sketch has been cataloged.");
   };
 
   // 4. Delete Entry from Sketchbook
@@ -261,7 +262,7 @@ export default function App() {
     setStats(updatedStats);
     localStorage.setItem("abstracta_stats", JSON.stringify(updatedStats));
 
-    showToast("🗑️ Sketch deleted from your journal.", "info");
+    showToast("Sketch deleted from your journal.", "info");
   };
 
   // 5. Filter & Sort logic for Sketchbook list
@@ -330,7 +331,8 @@ export default function App() {
             {/* Hero welcome header */}
             <div className="text-center max-w-2xl mx-auto flex flex-col items-center gap-3 mt-4">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-pink-100 rounded-full text-[10px] md:text-xs font-bold text-pink-500 uppercase tracking-wider animate-floaty">
-                <span>🌸 Your cozy art sanctuary</span>
+                <SlFlower size={14} className="text-pink-500" />
+                <span>Your cozy art sanctuary</span>
               </div>
               <h1 className="font-display text-4xl sm:text-5xl font-bold text-ink tracking-tight leading-[1.1] mt-1 text-pretty">
                 Unwind with Mindful Pen Patterns
@@ -370,7 +372,7 @@ export default function App() {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-line pb-4 mb-2">
               <div>
                 <h1 className="font-display text-3xl font-bold text-ink flex items-center gap-2">
-                  <span>📖</span> Your Sketchbook Journal
+                  <SlBook size={28} className="text-pink-500" /> Your Sketchbook Journal
                 </h1>
                 <p className="text-sm text-muted mt-1">
                   Keep track of your peaceful moments, physical sketches, and

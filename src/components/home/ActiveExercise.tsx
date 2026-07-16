@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { DrawingExercise, SketchbookEntry } from "../../types";
 import { WavyBorder, Sparkle, Heart as HeartDoodle } from "../decor/Doodles";
 import { Clock, Check, Star, RefreshCw, Bookmark, AlertCircle, Camera, CheckCircle } from "lucide-react";
+import { SlLightbulb, SlStar, SlPenTool, SlFlower, SlShuffle, SlPalette } from "../../components/icons/StreamlineIcons";
 
 interface ActiveExerciseProps {
   exercise: DrawingExercise;
@@ -83,9 +84,9 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
 
         {/* Tips / Drawing Guidelines */}
         <div className="bg-peach-100/50 border border-peach-200/60 p-5 rounded-[24px]">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-peach-400 flex items-center gap-1.5 mb-2">
-            <span>💡</span> Fineliner Guidelines
-          </h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-peach-400 flex items-center gap-1.5 mb-2">
+              <SlLightbulb size={14} className="text-peach-400" /> Fineliner Guidelines
+            </h4>
           <ul className="text-xs text-ink/80 flex flex-col gap-1.5 list-disc pl-4 leading-relaxed">
             <li>Keep your pressure extremely light and steady.</li>
             <li>Do not rush the lines. Let the repetition build focus.</li>
@@ -115,9 +116,9 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
 
           {/* Golden Rule banner */}
           <div className="bg-pink-50 border-l-4 border-pink-400 p-4 rounded-r-2xl my-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-pink-500 block mb-1">
-              The Golden Rule 🌟
-            </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-pink-500 block mb-1 flex items-center gap-1.5">
+                <SlStar size={14} className="text-pink-500" /> The Golden Rule
+              </span>
             <p className="text-sm text-ink font-semibold leading-relaxed">
               &ldquo;{exercise.drawing_rule}&rdquo;
             </p>
@@ -126,9 +127,9 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
 
         {/* Interactive Checklist */}
         <div className="bg-white rounded-[24px] p-6 border border-line shadow-sm">
-          <h3 className="font-display text-lg font-bold text-ink mb-4 flex items-center gap-2">
-            <span>✍️</span> Drawing Recipe Steps
-          </h3>
+            <h3 className="font-display text-lg font-bold text-ink mb-4 flex items-center gap-2">
+              <SlPenTool size={18} className="text-pink-500" /> Drawing Recipe Steps
+            </h3>
           <div className="flex flex-col gap-3">
             {exercise.steps.map((step, index) => (
               <div
@@ -166,7 +167,9 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
               className="px-6 py-3.5 bg-pink-500 text-white font-bold rounded-2xl flex items-center gap-2 shadow-soft hover:bg-pink-600 active:scale-[0.98] transition-all cursor-pointer text-sm"
             >
               <CheckCircle className="w-4 h-4" />
-              <span>I Finished Drawing! 🌸</span>
+              <span className="flex items-center gap-1.5">
+                <SlFlower size={16} className="text-white" /> I Finished Drawing!
+              </span>
             </button>
             <button
               id="btn-regenerate-drawing"
@@ -189,7 +192,7 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
           <div className="bg-pink-50/70 border border-pink-200/50 rounded-[28px] p-6 flex flex-col gap-5 animate-pop-in">
             <div className="flex justify-between items-center">
               <h3 className="font-display text-lg font-bold text-ink flex items-center gap-1.5">
-                <span>🎨</span> Log to Sketchbook
+                <SlPalette size={18} className="text-pink-500" /> Log to Sketchbook
               </h3>
               <button
                 onClick={handleCompleteToggle}
@@ -258,7 +261,9 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
                     className="hidden"
                   />
                   {userImage ? (
-                    <span className="text-pink-500 truncate max-w-[150px]">🌸 Photo attached!</span>
+                    <span className="text-pink-500 truncate max-w-[150px] flex items-center gap-1.5">
+                      <SlFlower size={14} className="text-pink-500" /> Photo attached!
+                    </span>
                   ) : (
                     <span>Add physical drawing photo</span>
                   )}

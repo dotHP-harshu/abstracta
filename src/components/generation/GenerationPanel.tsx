@@ -3,6 +3,7 @@ import { DrawingPreferences } from "../../types";
 import { STYLE_PRESETS, DIFFICULTY_PRESETS, TIME_PRESETS, MOOD_PRESETS } from "../../lib/constants";
 import { Notebook, Flower, Star } from "../decor/Doodles";
 import { Sparkles, SlidersHorizontal, Heart, PenTool } from "lucide-react";
+import { SlLeaf, SlTrending, SlClock, SlRainbow } from "../../components/icons/StreamlineIcons";
 
 interface GenerationPanelProps {
   preferences: DrawingPreferences;
@@ -57,7 +58,7 @@ export const GenerationPanel: React.FC<GenerationPanelProps> = ({
           {/* Style Category */}
           <div className="flex flex-col gap-2">
             <label className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <span>🍃</span> Style Pattern
+              <SlLeaf size={14} className="text-peach-400" /> Style Pattern
             </label>
             <div className="flex flex-wrap gap-2">
               {STYLE_PRESETS.map((preset) => (
@@ -81,7 +82,7 @@ export const GenerationPanel: React.FC<GenerationPanelProps> = ({
           {/* Difficulty Selection */}
           <div className="flex flex-col gap-2">
             <label className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <span>📈</span> Difficulty
+              <SlTrending size={14} className="text-peach-400" /> Difficulty
             </label>
             <div className="flex flex-wrap gap-2">
               {DIFFICULTY_PRESETS.map((preset) => (
@@ -106,7 +107,7 @@ export const GenerationPanel: React.FC<GenerationPanelProps> = ({
             {/* Time Target */}
             <div className="flex flex-col gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-                <span>⏱️</span> Drawing Time
+                <SlClock size={14} className="text-peach-400" /> Drawing Time
               </label>
               <select
                 id="select-time"
@@ -125,7 +126,7 @@ export const GenerationPanel: React.FC<GenerationPanelProps> = ({
             {/* Mood Category */}
             <div className="flex flex-col gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-1.5">
-                <span>🌈</span> Intended Mood
+                <SlRainbow size={14} className="text-peach-400" /> Intended Mood
               </label>
               <select
                 id="select-mood"
