@@ -15,7 +15,7 @@ export interface DrawingExercise {
 export interface SketchbookEntry {
   id: string;
   exercise: DrawingExercise;
-  user_image_url?: string; // Base64 of physical drawing photo
+  user_image_url?: string; // URL (Cloudinary) or base64 of physical drawing photo
   notes?: string;
   rating?: number; // 1-5 hearts
   completed_at: string; // ISO date string

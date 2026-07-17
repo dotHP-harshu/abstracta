@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { DrawingExercise, SketchbookEntry } from "../../types";
 import { WavyBorder, Sparkle, Heart as HeartDoodle } from "../decor/Doodles";
-import { Clock, Check, Star, RefreshCw, Bookmark, Camera, CheckCircle, Copy, ExternalLink, Upload } from "lucide-react";
+import { Clock, Check, Star, RefreshCw, Bookmark, Camera, CheckCircle, Copy, ExternalLink, Upload, Loader2 } from "lucide-react";
 import { IMAGE_PLATFORMS } from "../../lib/constants";
 import { SlLightbulb, SlStar, SlPenTool, SlFlower, SlShuffle, SlPalette } from "../../components/icons/StreamlineIcons";
 
@@ -11,6 +11,7 @@ interface ActiveExerciseProps {
   onSaveToSketchbook: (entry: Omit<SketchbookEntry, "id" | "completed_at"> & { user_image?: string }) => void;
   onSetImage: (imageUrl: string) => void;
   onDiscard: () => void;
+  isSaving?: boolean;
 }
 
 export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
@@ -19,6 +20,7 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
   onSaveToSketchbook,
   onSetImage,
   onDiscard,
+  isSaving = false,
 }) => {
   const [checkedSteps, setCheckedSteps] = useState<boolean[]>(
     new Array(exercise.steps.length).fill(false)
@@ -415,10 +417,20 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
               <button
                 id="btn-save-entry"
                 onClick={handleSave}
-                className="flex-1 py-3 bg-pink-500 hover:bg-pink-600 text-white font-bold rounded-2xl flex items-center justify-center gap-1.5 shadow-soft active:scale-[0.98] transition-all cursor-pointer text-sm"
+                disabled={isSaving}
+                className="flex-1 py-3 bg-pink-500 hover:bg-pink-600 text-white font-bold rounded-2xl flex items-center justify-center gap-1.5 shadow-soft active:scale-[0.98] transition-all cursor-pointer text-sm disabled:opacity-70 disabled:cursor-wait"
               >
-                <Bookmark className="w-4 h-4 fill-current" />
-                <span>Save to Sketchbook Log</span>
+                {isSaving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Saving…</span>
+                  </>
+                ) : (
+                  <>
+                    <Bookmark className="w-4 h-4 fill-current" />
+                    <span>Save to Sketchbook Log</span>
+                  </>
+                )}
               </button>
               <button
                 onClick={() => setIsCompleted(false)}

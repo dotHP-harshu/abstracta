@@ -21,6 +21,18 @@ import { Heart, Sparkle } from "@/src/components/decor/Doodles";
 import { PenTool, CheckCircle, Trash2, X } from "lucide-react";
 import { SlFlower, SlBook } from "@/src/components/icons/StreamlineIcons";
 
+const CACHE_KEY = "abstracta_entries_cache";
+
+// Hydrate cached entries (fast paint) before the server confirms.
+const loadCachedEntries = (): SketchbookEntry[] => {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as SketchbookEntry[]) : [];
+  } catch {
+    return [];
+  }
+};
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<"generator" | "sketchbook">(
     "generator",
@@ -33,6 +45,7 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [generationError, setGenerationError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Sketchbook state
   const [entries, setEntries] = useState<SketchbookEntry[]>([]);
@@ -60,26 +73,75 @@ export default function App() {
     type: "success" | "error" | "info";
   } | null>(null);
 
-  // 1. Initial Load from LocalStorage
+  // 1. Initial Load — browser cache first, then server (source of truth)
   useEffect(() => {
-    const savedEntries = localStorage.getItem("abstracta_entries");
-    const savedStats = localStorage.getItem("abstracta_stats");
+    let cancelled = false;
 
-    if (savedEntries) {
-      try {
-        setEntries(JSON.parse(savedEntries));
-      } catch (e) {
-        console.error("Failed to parse saved entries", e);
-      }
-    }
+    // Fast paint from cache so the gallery isn't empty on reload.
+    const cached = loadCachedEntries();
+    if (cached.length) setEntries(cached);
 
-    if (savedStats) {
+    const bootstrap = async () => {
       try {
-        setStats(JSON.parse(savedStats));
+        const res = await fetch("/api/entries");
+        if (res.ok) {
+          const data = await res.json();
+          const serverEntries: SketchbookEntry[] = data.entries ?? [];
+          if (!cancelled) setEntries(serverEntries);
+          localStorage.setItem(CACHE_KEY, JSON.stringify(serverEntries));
+          return;
+        }
       } catch (e) {
-        console.error("Failed to parse saved stats", e);
+        console.error("Failed to load entries from server", e);
       }
-    }
+      // On failure, keep whatever we have (cache or nothing).
+    };
+
+    bootstrap();
+
+    // One-time migration: push any legacy localStorage entries to the server.
+    (async () => {
+      const legacy = localStorage.getItem("abstracta_entries");
+      if (legacy) {
+        try {
+          const legacyEntries: SketchbookEntry[] = JSON.parse(legacy);
+          if (Array.isArray(legacyEntries) && legacyEntries.length) {
+            for (const entry of legacyEntries) {
+              await fetch("/api/entries", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  exercise: entry.exercise,
+                  user_image_url: entry.user_image_url,
+                  notes: entry.notes,
+                  rating: entry.rating,
+                  duration_spent: entry.duration_spent,
+                }),
+              });
+            }
+            // Re-fetch so migrated rows replace the originals.
+            try {
+              const res = await fetch("/api/entries");
+              if (res.ok) {
+                const data = await res.json();
+                const serverEntries: SketchbookEntry[] = data.entries ?? [];
+                if (!cancelled) setEntries(serverEntries);
+                localStorage.setItem(CACHE_KEY, JSON.stringify(serverEntries));
+              }
+            } catch {
+              // ignore
+            }
+          }
+        } catch (e) {
+          console.error("Legacy migration failed", e);
+        }
+        localStorage.removeItem("abstracta_entries");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Show a toast message helper
@@ -233,12 +295,15 @@ export default function App() {
     showToast("Reference image added!");
   };
 
-  // 3. Save entry to Sketchbook
-  const handleSaveToSketchbook = (
+  // 3. Save entry to Sketchbook (server-backed via /api/entries)
+  const handleSaveToSketchbook = async (
     entryDetails: Omit<SketchbookEntry, "id" | "completed_at">,
   ) => {
-    const newEntry: SketchbookEntry = {
-      id: Math.random().toString(36).substring(2, 11),
+    setIsSaving(true);
+    // Optimistic local insert while we wait for the server.
+    const tempId = Math.random().toString(36).substring(2, 11);
+    const optimisticEntry: SketchbookEntry = {
+      id: tempId,
       exercise: entryDetails.exercise,
       user_image_url: entryDetails.user_image_url,
       notes: entryDetails.notes,
@@ -247,9 +312,58 @@ export default function App() {
       duration_spent: entryDetails.duration_spent,
     };
 
-    const updatedEntries = [newEntry, ...entries];
-    setEntries(updatedEntries);
-    localStorage.setItem("abstracta_entries", JSON.stringify(updatedEntries));
+    setEntries((prev) => [optimisticEntry, ...prev]);
+
+    try {
+      const res = await fetch("/api/entries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exercise: entryDetails.exercise,
+          user_image_url: entryDetails.user_image_url,
+          notes: entryDetails.notes,
+          rating: entryDetails.rating,
+          duration_spent: entryDetails.duration_spent,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Could not save to the server.");
+      }
+
+      const data = await res.json();
+      const saved: SketchbookEntry = data.entry;
+
+      // Replace the optimistic entry with the server-confirmed one.
+      setEntries((prev) =>
+        prev.map((e) => (e.id === tempId ? saved : e)),
+      );
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify(
+          (() => {
+            const cur = loadCachedEntries();
+            const idx = cur.findIndex((e) => e.id === tempId);
+            if (idx >= 0) cur[idx] = saved;
+            else cur.unshift(saved);
+            return cur;
+          })(),
+        ),
+      );
+    } catch (e) {
+      console.error("Save failed", e);
+      showToast(
+        e instanceof Error ? e.message : "Could not save your drawing.",
+        "error",
+      );
+      // Roll back the optimistic insert.
+      setEntries((prev) => prev.filter((e) => e.id !== tempId));
+      setIsSaving(false);
+      return;
+    }
+
+    setIsSaving(false);
 
     // Calculate new streak
     const todayStr = new Date().toISOString().split("T")[0];
@@ -278,23 +392,35 @@ export default function App() {
     };
 
     setStats(updatedStats);
-    localStorage.setItem("abstracta_stats", JSON.stringify(updatedStats));
 
     setActiveExercise(null);
     setActiveTab("sketchbook");
-    showToast("Drawing logged! Your physical sketch has been cataloged.");
+    showToast("Drawing logged! Your sketch has been saved to the cloud.");
   };
 
   // 4. Delete Entry from Sketchbook
-  const handleDeleteEntry = (id: string) => {
+  const handleDeleteEntry = async (id: string) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to remove this drawing from your sketchbook?",
     );
     if (!confirmDelete) return;
 
+    // Optimistic remove.
+    const previous = entries;
     const updatedEntries = entries.filter((entry) => entry.id !== id);
     setEntries(updatedEntries);
-    localStorage.setItem("abstracta_entries", JSON.stringify(updatedEntries));
+
+    try {
+      const res = await fetch(`/api/entries/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Delete failed");
+    } catch (e) {
+      console.error("Delete failed", e);
+      showToast("Could not delete the sketch. Restoring it.", "error");
+      setEntries(previous); // restore
+      return;
+    }
+
+    localStorage.setItem(CACHE_KEY, JSON.stringify(updatedEntries));
 
     // Recalculate count
     const updatedStats: UserStats = {
@@ -302,7 +428,6 @@ export default function App() {
       completed_count: Math.max(0, stats.completed_count - 1),
     };
     setStats(updatedStats);
-    localStorage.setItem("abstracta_stats", JSON.stringify(updatedStats));
 
     showToast("Sketch deleted from your journal.", "info");
   };
@@ -393,6 +518,7 @@ export default function App() {
                 onRegenerate={handleGenerate}
                 onSaveToSketchbook={handleSaveToSketchbook}
                 onSetImage={handleSetExerciseImage}
+                isSaving={isSaving}
                 onDiscard={() => {
                   const confirmDiscard = window.confirm(
                     "Discard this drawing recipe?",
