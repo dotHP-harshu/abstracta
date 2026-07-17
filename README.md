@@ -1,4 +1,8 @@
-# Abstracta — Cozy AI Sketchbook Companion
+<div style="display:flex; justify-content:center; align-items:center; flex-direction:column;" >
+<img src="./src/app/icon.svg" height="50" width="50" />
+<h1 style="text-align:center">Abstracta — Cozy AI Sketchbook Companion</h1>
+</div>
+
 
 A Next.js application that generates mindful, repetitive pen drawing exercises to help people build a relaxing drawing habit. Grab a black fineliner, turn off notifications, and enjoy 10–30 minutes of pure analog flow.
 
@@ -41,7 +45,7 @@ A Next.js application that generates mindful, repetitive pen drawing exercises t
 ### Installation
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/dothp-harshu/abstracta
 cd abstracta
 npm install
 ```
@@ -129,6 +133,3 @@ src/
 └── types.ts               # TypeScript interfaces
 ```
 
-## License
-
-Private. All rights reserved.
