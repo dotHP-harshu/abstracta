@@ -1,5 +1,5 @@
-import React from "react";
-import { Sparkle, Flame, BookOpen, PenTool, Sparkles } from "lucide-react";
+import React, { useState } from "react";
+import { Sparkle, Flame, BookOpen, PenTool, Sparkles, LogOut } from "lucide-react";
 import { SlFlower } from "../../components/icons/StreamlineIcons";
 
 interface HeaderProps {
@@ -15,6 +15,20 @@ export const Header: React.FC<HeaderProps> = ({
   streak,
   completedCount,
 }) => {
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await fetch("/api/logout", { method: "POST" });
+    } catch {
+      // ignore network errors; we redirect regardless to clear the session view
+    } finally {
+      window.location.href = "/login";
+    }
+  };
+
   return (
     <header className="fixed top-0 left-0 right-0 h-16 bg-cream/80 backdrop-blur-xl border-b border-line z-40 px-6">
       <div className="max-w-7xl h-full mx-auto flex items-center justify-between">
@@ -73,6 +87,17 @@ export const Header: React.FC<HeaderProps> = ({
             <Flame className="w-4 h-4 text-pink-500 fill-current animate-bounce-heart" style={{ animationDuration: "2s" }} />
             <span>{streak} Day Streak</span>
           </div>
+
+          {/* Logout */}
+          <button
+            id="nav-btn-logout"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            aria-label="Log out"
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-pink-50 border border-pink-100 text-pink-500 hover:bg-pink-500 hover:text-white transition-colors duration-200 disabled:opacity-60"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </header>

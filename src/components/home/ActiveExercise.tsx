@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { DrawingExercise, SketchbookEntry } from "../../types";
 import { WavyBorder, Sparkle, Heart as HeartDoodle } from "../decor/Doodles";
-import { Clock, Check, Star, RefreshCw, Bookmark, Camera, CheckCircle, Copy, ExternalLink, Upload, Loader2 } from "lucide-react";
+import { Clock, Check, Star, RefreshCw, Bookmark, Camera, CheckCircle, Copy, ExternalLink, Upload, Loader2, Maximize2 } from "lucide-react";
 import { IMAGE_PLATFORMS } from "../../lib/constants";
+import { ImageZoomModal } from "../modal/ImageZoomModal";
 import { SlLightbulb, SlStar, SlPenTool, SlFlower, SlShuffle, SlPalette } from "../../components/icons/StreamlineIcons";
 
 interface ActiveExerciseProps {
@@ -31,6 +32,7 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
   const [userImage, setUserImage] = useState<string | undefined>(undefined);
   const [isHoveringStars, setIsHoveringStars] = useState<number | null>(null);
   const [promptCopied, setPromptCopied] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState<string>(
     IMAGE_PLATFORMS[0].value,
   );
@@ -108,12 +110,22 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
           
           <div className="relative w-full h-full rounded-[24px] overflow-hidden bg-pink-50 flex items-center justify-center">
             {exercise.image_url ? (
-              <img
-                src={exercise.image_url}
-                alt={exercise.title}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain mix-blend-multiply"
-              />
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                aria-label="Click to view enlarged image"
+                className="group relative w-full h-full cursor-zoom-in"
+              >
+                <img
+                  src={exercise.image_url}
+                  alt={exercise.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <span className="absolute bottom-2 right-2 p-2 rounded-full bg-white/85 border border-line shadow-sm text-pink-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Maximize2 className="w-4 h-4" />
+                </span>
+              </button>
             ) : (
               <div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-muted">
                 <Sparkle size={32} className="text-pink-400 animate-spin" style={{ animationDuration: "3s" }} />
@@ -442,6 +454,14 @@ export const ActiveExercise: React.FC<ActiveExerciseProps> = ({
           </div>
         )}
       </div>
+
+      {zoomOpen && exercise.image_url && (
+        <ImageZoomModal
+          imageUrl={exercise.image_url}
+          alt={exercise.title}
+          onClose={() => setZoomOpen(false)}
+        />
+      )}
     </div>
   );
 };
